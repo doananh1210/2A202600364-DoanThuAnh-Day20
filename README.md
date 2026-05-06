@@ -1,156 +1,58 @@
-# Lab 20: Multi-Agent Research System Starter
+# Báo cáo Kết quả Lab: Hệ thống Nghiên cứu Đa Agent (Multi-Agent Research System)
 
-Starter repo cho bài lab **Multi-Agent Systems**: xây dựng hệ thống nghiên cứu gồm **Supervisor + Researcher + Analyst + Writer** và benchmark với single-agent baseline.
+## 1. Giới thiệu tổng quan
+Dự án này triển khai một hệ thống nghiên cứu tự động dựa trên kiến trúc **Multi-Agent Systems**. Hệ thống sử dụng mô hình ngôn ngữ lớn (LLM) chạy cục bộ qua **Ollama** 
 
-> Mục tiêu của repo này là cung cấp **production-grade skeleton** để học viên phát triển code cá nhân. Các phần logic quan trọng được để ở dạng `TODO` để học viên tự triển khai.
+Mục tiêu của hệ thống là tiếp nhận một truy vấn nghiên cứu, sau đó điều phối các agent chuyên biệt để tìm kiếm, phân tích và tổng hợp thành một câu trả lời chất lượng cao.
 
-## Learning outcomes
+## 2. Kiến trúc hệ thống
+Hệ thống được xây dựng trên khung **LangGraph**, bao gồm các thành phần:
 
-Sau 2 giờ lab, học viên cần có thể:
+- **Supervisor (Người điều phối):** Đóng vai trò là "bộ não", quyết định agent nào sẽ làm việc tiếp theo dựa trên lịch sử nghiên cứu.
+- **Researcher (Người nghiên cứu):** Thực hiện tìm kiếm thông tin từ các nguồn dữ liệu (hiện đang sử dụng Mock Search Client tiếng Việt).
+- **Analyst (Người phân tích):** Trích xuất các ý chính, so sánh các quan điểm và đánh giá độ tin cậy của thông tin.
+- **Writer (Người viết bài):** Tổng hợp toàn bộ dữ liệu thành một bài viết hoàn chỉnh, chuyên nghiệp.
+- **Critic (Người phê bình):** Kiểm tra lỗi logic, tính chính xác và đưa ra góp ý hoàn thiện.
 
-1. Thiết kế role rõ ràng cho nhiều agent.
-2. Xây dựng shared state đủ thông tin cho handoff.
-3. Thêm guardrail tối thiểu: max iterations, timeout, retry/fallback, validation.
-4. Trace được luồng chạy và giải thích agent nào làm gì.
-5. Benchmark single-agent vs multi-agent theo quality, latency, cost.
+## 3. Các tính năng nổi bật
+- **Local LLM Integration:** Tích hợp thành công với **Ollama (mô hình llama3)**, đảm bảo quyền riêng tư và không tốn chi phí API.
+- **Automated Benchmarking:** Tích hợp công cụ so sánh hiệu suất giữa hệ thống đơn agent và đa agent.
+- **Local Tracing:** Hệ thống tự động xuất file `trace.json` để theo dõi luồng suy nghĩ của các agent mà không cần công cụ bên thứ ba.
 
-## Architecture mục tiêu
+## 4. Kết quả Benchmark
+Dựa trên các lượt chạy thử nghiệm, hệ thống cho thấy sự khác biệt rõ rệt:
 
-```text
-User Query
-   |
-   v
-Supervisor / Router
-   |------> Researcher Agent  -> research_notes
-   |------> Analyst Agent     -> analysis_notes
-   |------> Writer Agent      -> final_answer
-   |
-   v
-Trace + Benchmark Report
-```
+| Chỉ số | Single-Agent (Baseline) | Multi-Agent System |
+|---|---|---|
+| **Thời gian phản hồi** | Nhanh (~60-70s) | Chậm hơn (~140-150s) |
+| **Độ sâu thông tin** | Trung bình, mang tính tổng quát | Sâu, có phân tích và kiểm chứng |
+| **Độ tin cậy** | Thấp hơn (dễ bị ảo giác) | Cao hơn (nhờ bước Analyst và Critic) |
 
-## Cấu trúc repo
+*Chi tiết xem tại: `reports/benchmark_report.md`*
 
-```text
-.
-├── src/multi_agent_research_lab/
-│   ├── agents/              # Agent interfaces + skeletons
-│   ├── core/                # Config, state, schemas, errors
-│   ├── graph/               # LangGraph workflow skeleton
-│   ├── services/            # LLM, search, storage clients
-│   ├── evaluation/          # Benchmark/evaluation skeleton
-│   ├── observability/       # Logging/tracing hooks
-│   └── cli.py               # CLI entrypoint
-├── configs/                 # YAML configs for lab variants
-├── docs/                    # Lab guide, rubric, design notes
-├── tests/                   # Unit tests for skeleton behavior
-├── notebooks/               # Optional notebook entrypoint
-├── scripts/                 # Helper scripts
-├── .env.example             # Environment variables template
-├── pyproject.toml           # Python project config
-├── Dockerfile               # Containerized dev/runtime
-└── Makefile                 # Common commands
-```
+## 5. Failure Modes & Bài học kinh nghiệm
+Trong quá trình triển khai, tôi đã xác định và khắc phục các vấn đề sau:
+1. **Lỗi Encoding trên Windows:** Xử lý bằng cách ép kiểu UTF-8 cho console.
+2. **Lỗi truy cập State:** Cấu trúc lại cách truy cập `ResearchState` để đảm bảo tính nhất quán giữa các agent.
+3. **Tối ưu hóa Supervisor:** Điều chỉnh prompt để Supervisor đưa ra quyết định chính xác, tránh vòng lặp vô tận.
 
-## Quickstart
+*Chi tiết xem tại: `reports/failure_modes.md`*
 
-### 1. Tạo môi trường
+## 6. Hướng dẫn chạy hệ thống
+1. **Khởi động Ollama:** `ollama run llama3`
+2. **Chạy Multi-Agent:**
+   ```bash
+   $env:PYTHONPATH="src"; python -m multi_agent_research_lab.cli multi-agent --query "Câu hỏi của bạn"
+   ```
+3. **Chạy Benchmark:**
+   ```bash
+   $env:PYTHONPATH="src"; python -m multi_agent_research_lab.cli benchmark --query "Câu hỏi của bạn"
+   ```
+4. **Chạy Unit Tests:**
+   ```bash
+   $env:PYTHONPATH="src"; python -m pytest
+   ```
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -e "[dev]"
-cp .env.example .env
-```
-
-### 2. Cấu hình API keys
-
-Mở `.env` và điền key cần thiết.
-
-```bash
-OPENAI_API_KEY=...
-# optional
-LANGSMITH_API_KEY=...
-TAVILY_API_KEY=...
-```
-
-### 3. Chạy smoke test
-
-```bash
-make test
-python -m multi_agent_research_lab.cli --help
-```
-
-### 4. Chạy baseline skeleton
-
-```bash
-python -m multi_agent_research_lab.cli baseline \
-  --query "Research GraphRAG state-of-the-art and write a 500-word summary"
-```
-
-Lệnh này chỉ chạy khung baseline tối giản. Học viên cần tự triển khai logic LLM thực tế trong `src/multi_agent_research_lab/services/llm_client.py`.
-
-### 5. Chạy multi-agent skeleton
-
-```bash
-python -m multi_agent_research_lab.cli multi-agent \
-  --query "Research GraphRAG state-of-the-art and write a 500-word summary"
-```
-
-Mặc định lệnh sẽ báo các `TODO` cần làm. Đây là chủ đích của starter repo.
-
-## Milestones trong 2 giờ lab
-
-| Thời lượng | Milestone | File gợi ý |
-|---:|---|---|
-| 0-15' | Setup, chạy baseline skeleton | `cli.py`, `services/llm_client.py` |
-| 15-45' | Build Supervisor / router | `agents/supervisor.py`, `graph/workflow.py` |
-| 45-75' | Thêm Researcher, Analyst, Writer | `agents/*.py`, `core/state.py` |
-| 75-95' | Trace + benchmark single vs multi | `observability/tracing.py`, `evaluation/benchmark.py` |
-| 95-115' | Peer review theo rubric | `docs/peer_review_rubric.md` |
-| 115-120' | Exit ticket | `docs/lab_guide.md` |
-
-## Quy ước production trong repo
-
-- Tách rõ `agents`, `services`, `core`, `graph`, `evaluation`, `observability`.
-- Không hard-code API key trong code.
-- Tất cả input/output chính dùng Pydantic schema.
-- Có type hints, linting, formatting, unit test tối thiểu.
-- Có logging/tracing hook ngay từ đầu.
-- Không để agent chạy vô hạn: dùng `max_iterations`, `timeout_seconds`.
-- Có benchmark report thay vì chỉ demo output đẹp.
-
-## TODO chính cho học viên
-
-Tìm trong code các marker:
-
-```bash
-grep -R "TODO(student)" -n src tests docs
-```
-
-Các phần học viên cần tự làm:
-
-1. Implement LLM client.
-2. Implement web/search client hoặc mock search source.
-3. Implement routing decision trong Supervisor.
-4. Implement từng worker agent.
-5. Build LangGraph workflow.
-6. Thêm tracing provider thật: LangSmith, Langfuse hoặc OpenTelemetry.
-7. Viết benchmark report.
-
-## Deliverables
-
-Học viên nộp:
-
-1. GitHub repo cá nhân.
-2. Screenshot trace hoặc link trace.
-3. `reports/benchmark_report.md` so sánh single vs multi-agent.
-4. Một đoạn giải thích failure mode và cách fix.
-
-## References
-
-- Anthropic: Building effective agents — https://www.anthropic.com/engineering/building-effective-agents
-- OpenAI Agents SDK orchestration/handoffs — https://developers.openai.com/api/docs/guides/agents/orchestration
-- LangGraph concepts — https://langchain-ai.github.io/langgraph/concepts/
-- LangSmith tracing — https://docs.smith.langchain.com/
-- Langfuse tracing — https://langfuse.com/docs
+---
+**Học viên thực hiện:** Đoàn Thư Ánh
+**Ngày hoàn thành:** 06/05/2026

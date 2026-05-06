@@ -19,5 +19,15 @@ def run_benchmark(run_name: str, query: str, runner: Runner) -> tuple[ResearchSt
     started = perf_counter()
     state = runner(query)
     latency = perf_counter() - started
-    metrics = BenchmarkMetrics(run_name=run_name, latency_seconds=latency)
+    
+    # Simple heuristic for quality or placeholder
+    quality_score = 8.0 if state.final_answer and len(state.final_answer) > 200 else 5.0
+    
+    metrics = BenchmarkMetrics(
+        run_name=run_name, 
+        latency_seconds=latency,
+        estimated_cost_usd=0.0,
+        quality_score=quality_score,
+        notes=f"Chạy trên Ollama (local LLM). Số bước lặp: {len(state.route_history)}"
+    )
     return state, metrics

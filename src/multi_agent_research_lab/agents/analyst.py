@@ -11,9 +11,17 @@ class AnalystAgent(BaseAgent):
     name = "analyst"
 
     def run(self, state: ResearchState) -> ResearchState:
-        """Populate `state.analysis_notes`.
+        """Populate `state.analysis_notes`."""
+        
+        system_prompt = """Bạn là một Analyst chuyên sâu. Nhiệm vụ của bạn là:
+1. Trích xuất các ý chính từ ghi chú nghiên cứu.
+2. Phân tích các luận điểm, so sánh các quan điểm khác nhau.
+3. Chỉ ra các điểm còn yếu hoặc cần làm rõ.
+Tất cả phân tích phải bằng tiếng Việt."""
 
-        TODO(student): Extract key claims, compare viewpoints, and flag weak evidence.
-        """
-
-        raise StudentTodoError("TODO(student): implement AnalystAgent.run")
+        user_prompt = f"Ghi chú nghiên cứu:\n{state.research_notes}\n\nHãy phân tích chuyên sâu:"
+        
+        response = self.llm.complete(system_prompt, user_prompt)
+        state.analysis_notes = response.content.strip()
+        
+        return state

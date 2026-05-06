@@ -6,7 +6,10 @@ from multi_agent_research_lab.core.schemas import ResearchQuery
 from multi_agent_research_lab.core.state import ResearchState
 
 
-def test_supervisor_is_student_todo() -> None:
-    state = ResearchState(request=ResearchQuery(query="Explain multi-agent systems"))
-    with pytest.raises(StudentTodoError):
-        SupervisorAgent().run(state)
+from unittest.mock import MagicMock
+
+def test_supervisor_initialization() -> None:
+    mock_llm = MagicMock()
+    agent = SupervisorAgent(llm=mock_llm)
+    assert agent.name == "supervisor"
+    assert agent.llm == mock_llm
